@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: image-security-policy
+  namespace: security
+data:
+  policy.rego: |
+    package kubernetes.admission
+    
+    deny[msg] {
+        input.request.kind.kind == "Pod"
+        input.request.object.spec.containers[_].image
+        contains(input.request.object.spec.containers[_].image, ":latest")
+        msg := "Using 'latest' tag is not allowed for security reasons"
+    }
+    
+    deny[msg] {
+        input.request.kind.kind == "Pod"
+        input.request.object.spec.securityContext.runAsRoot == true
+        msg := "Running containers as root is not allowed"
+    }

@@ -1,0 +1,36 @@
+# Use a more recent and secure base image
+FROM node:18-alpine3.17
+
+# Create a non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies and clean up
+RUN npm ci --only=production && \
+    npm cache clean --force && \
+    rm -rf /tmp/* /var/tmp/*
+
+# Copy application code
+COPY --chown=nextjs:nodejs . .
+
+# Remove unnecessary files
+RUN rm -rf .git .gitignore README.md Dockerfile*
+
+# Use non-root user
+USER nextjs
+
+# Expose port
+EXPOSE 4000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:4000/health || exit 1
+
+# Start the application
+CMD ["npm", "start"]
